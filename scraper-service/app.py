@@ -1,22 +1,24 @@
-import redis
+import requests
 import time
-import json
-from feedparser import parse # pip install feedparser
 
-r = redis.Redis(host='redis-service', port=6379, db=0)
-
-def fetch_real_news():
-    # Example: Pulling from a public RSS news feed
-    feed = parse("https://rss.nytimes.com/services/xml/rss/nyt/World.xml")
-    for entry in feed.entries:
-        data = {
-            "title": entry.title,
-            "summary": entry.summary,
-            "source": "NYT"
+def fetch_real_time_news():
+    api_key = ""
+    # Query for broad terms like 'technology' or 'business' to maximize volume
+    url = f"https://newsapi.org/v2/everything?q=technology&sortBy=publishedAt&apiKey={api_key}"
+    
+    response = requests.get(url)
+    articles = response.json().get('articles', [])
+    
+    for article in articles:
+        # Push the content to Redis/Kafka
+        news_payload = {
+            "title": article['title'],
+            "description": article['description'],
+            "url": article['url']
         }
-        r.rpush("news_queue", json.dumps(data))
-        print(f"Pushed: {entry.title}")
-        time.sleep(2) # Don't overwhelm the queue
+        r.lpush('news_queue', str(news_payload))
+        print(f"Produced: {article['title']}")
 
-if __name__ == "__main__":
-    fetch_real_news()
+while True:
+    fetch_real_time_news()
+    time.sleep(5) # Wait 1 minute for fresh updates

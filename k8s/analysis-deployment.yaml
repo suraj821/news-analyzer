@@ -26,12 +26,19 @@ spec:
           limits:
             cpu: "1000m"     # 1 full core
             memory: "1Gi"
-
         readinessProbe:
-          tcpSocket:
-            port: 6379 # Or a simple script check
+          exec:
+           command:
+           - python
+           - -c
+           - "import redis; r = redis.Redis(host='redis-service', port=6379); r.ping()"
           initialDelaySeconds: 20
-          periodSeconds: 5
+          periodSeconds: 10
+#        readinessProbe:
+#          tcpSocket:
+#            port: 6379 # Or a simple script check
+#          initialDelaySeconds: 20
+#          periodSeconds: 5
         livenessProbe:
           exec:
             command: ["python", "-c", "import torch; print('alive')"]
