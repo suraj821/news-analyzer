@@ -1,0 +1,5 @@
+redis
+transformers
+torch
+feedparser
+sentencepiece

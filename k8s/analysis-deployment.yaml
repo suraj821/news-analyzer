@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: analysis-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: analysis
+  template:
+    metadata:
+      labels:
+        app: analysis
+    spec:
+      containers:
+      - name: analysis
+        image: analysis-service:latest
+        imagePullPolicy: Never # For local Minikube/Kind testing
+        env:
+        - name: REDIS_HOST
+          value: "redis-service"
+        resources:
+          requests:
+            cpu: "500m"      # Half a core
+            memory: "512Mi"  # BERT needs RAM
+          limits:
+            cpu: "1000m"     # 1 full core
+            memory: "1Gi"
+
+        readinessProbe:
+          tcpSocket:
+            port: 6379 # Or a simple script check
+          initialDelaySeconds: 20
+          periodSeconds: 5
+        livenessProbe:
+          exec:
+            command: ["python", "-c", "import torch; print('alive')"]
+          initialDelaySeconds: 30
+          periodSeconds: 20
